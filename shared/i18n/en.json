@@ -124,5 +124,15 @@
   "keep": "Keep as is",
   "setColor": "Set a colour",
   "followGlobal": "Global setting",
-  "bulkButtonsHint": "Added to each selected project's own buttons."
+  "bulkButtonsHint": "Added to each selected project's own buttons.",
+  "locale": "en",
+  "opened": "Last opened",
+  "openedAgo": "Opened {time}",
+  "openedNow": "Opened just now",
+  "sortBy": "Sort",
+  "sortManual": "Your order",
+  "sortName": "Name",
+  "sortAdded": "Recently added",
+  "sortOpened": "Recently opened",
+  "sortedDragHint": "Tiles are sorted, so dragging only moves them to another collection. Choose “Your order” to arrange them by hand."
 }

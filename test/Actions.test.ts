@@ -79,7 +79,8 @@ describe('tile buttons', () => {
       "collectionId": "c1",
       "show": {
         "description": false,
-        "git": true
+        "git": true,
+        "opened": false
       },
       "actions": [
         {
@@ -87,7 +88,9 @@ describe('tile buttons', () => {
           "name": "Deploy",
           "command": "php artisan deploy --env=\\"prod\\""
         }
-      ]
+      ],
+      "addedAt": 1764000000000,
+      "openedAt": 1764950000123
     }
   ],
   "actions": [

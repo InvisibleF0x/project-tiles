@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 — 2026-12-08
+
+- **Sorting**: a *Sort* list in the header orders each collection by your own order (drag & drop), by name,
+  by recently added or by recently opened. Also available as `projectTiles.sortBy`.
+- **Last opened**: tiles show when the project was last opened, whether from the dashboard or by opening its
+  folder in any editor with Project Tiles. Hide it globally (`projectTiles.showOpened`) or per tile.
+- Fixed: the search field lost focus after every typed character
+  ([#1](https://github.com/InvisibleF0x/project-tiles/issues/1)).
+
 ## 1.4.0 — 2026-11-24
 
 - **Tile buttons**: your own commands next to *Terminal* (e.g. *Build* → `npm run build`). A click runs the

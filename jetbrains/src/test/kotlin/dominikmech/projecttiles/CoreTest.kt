@@ -135,7 +135,8 @@ class CoreTest {
       "collectionId": "c1",
       "show": {
         "description": false,
-        "git": true
+        "git": true,
+        "opened": false
       },
       "actions": [
         {
@@ -143,7 +144,9 @@ class CoreTest {
           "name": "Deploy",
           "command": "php artisan deploy --env=\"prod\""
         }
-      ]
+      ],
+      "addedAt": 1764000000000,
+      "openedAt": 1764950000123
     }
   ],
   "actions": [
@@ -213,6 +216,50 @@ class CoreTest {
         assertNull(cleared.collectionId)
         assertNull(cleared.color)
         assertEquals(Logo(Logo.AUTO), cleared.logo)
+    }
+
+    @Test
+    fun `stamps new projects with the added time and keeps both dates through edits and bulk changes`() {
+        var now = 1_000_000L
+        val catalog = ProjectCatalog(null, ids()) { now }
+        val p = catalog.addProject(ProjectInput(name = "A", path = "/a"))
+        assertEquals(1_000_000L, p.addedAt)
+        now += 120_000
+        assertTrue(catalog.markOpened(p.id))
+        val edited = catalog.updateProject(p.id, ProjectInput(name = "B", path = "/a", description = "x"))!!
+        assertEquals(1_000_000L, edited.addedAt)
+        assertEquals(1_120_000L, edited.openedAt)
+        val bulk = catalog.updateProject(p.id, catalog.bulkInput(edited, BulkPatch(show = mapOf("opened" to false))))!!
+        assertEquals(TileVisibility(opened = false), bulk.show)
+        assertEquals(1_120_000L, bulk.openedAt)
+    }
+
+    @Test
+    fun `records an open, but not again within a minute`() {
+        var now = 5_000_000L
+        val catalog = ProjectCatalog(null, ids()) { now }
+        val p = catalog.addProject(ProjectInput(name = "A", path = "/a"))
+        assertTrue(catalog.markOpened(p.id))
+        now += 30_000
+        assertEquals(false, catalog.markOpened(p.id))
+        assertEquals(5_000_000L, catalog.getProject(p.id)!!.openedAt)
+        now += 60_000
+        assertTrue(catalog.markOpened(p.id))
+        assertEquals(5_090_000L, catalog.getProject(p.id)!!.openedAt)
+        assertEquals(false, catalog.markOpened("missing"))
+    }
+
+    @Test
+    fun `drops dates that are not whole positive numbers, like the VS Code extension`() {
+        val data = parseCatalog(
+            """{"projects":[{"id":"a","path":"/a","addedAt":"2026","openedAt":-5},{"id":"b","path":"/b","addedAt":1.5,"openedAt":1764950000123},{"id":"c","path":"/c","addedAt":1e400}]}""",
+        )
+        val (a, b, c) = ProjectCatalog.normalize(data).projects
+        assertNull(a.addedAt)
+        assertNull(a.openedAt)
+        assertNull(b.addedAt)
+        assertEquals(1764950000123L, b.openedAt)
+        assertNull(c.addedAt)
     }
 
     @Test

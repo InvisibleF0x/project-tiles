@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { Project, ProjectMetadata, TileAction } from '../domain/model';
+import { Project, ProjectMetadata, SORT_ORDERS, TileAction } from '../domain/model';
 import { Strings } from '../i18n';
 import { listSubfolders, pathsFromDropped } from '../services/FolderScan';
 import { GitWatcher } from '../services/git/GitWatcher';
@@ -203,6 +203,8 @@ export class DashboardPanel implements vscode.Disposable {
       case 'open': {
         const project = service.getProject(message.id);
         if (project) {
+          // Recorded first: opening in this window restarts the extension host.
+          await service.markOpened(project.id);
           await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(project.path), { forceNewWindow: message.newWindow });
         }
         return;
@@ -277,6 +279,11 @@ export class DashboardPanel implements vscode.Disposable {
         return;
       case 'toggleCollection':
         await service.toggleCollection(message.id, message.collapsed);
+        return;
+      case 'setSort':
+        if (SORT_ORDERS.includes(message.sortBy)) {
+          await vscode.workspace.getConfiguration('projectTiles').update('sortBy', message.sortBy, vscode.ConfigurationTarget.Global);
+        }
         return;
       case 'pickLogo': {
         const picked = await vscode.window.showOpenDialog({

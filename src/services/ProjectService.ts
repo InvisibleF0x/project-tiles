@@ -174,6 +174,22 @@ export class ProjectService {
     await this.removeProjects([id]);
   }
 
+  /** Records that a project was opened (for "last opened"); a repeat within a minute writes nothing. */
+  async markOpened(id: string): Promise<void> {
+    if (this.catalog.markOpened(id)) {
+      await this.persist();
+    }
+  }
+
+  /** Same as `markOpened` for the project at `folder`, if it is on the dashboard. */
+  async markOpenedByPath(folder: string): Promise<void> {
+    await this.syncFromDisk();
+    const project = this.catalog.findProjectByPath(folder);
+    if (project) {
+      await this.markOpened(project.id);
+    }
+  }
+
   async saveGlobalActions(actions: readonly TileAction[]): Promise<void> {
     this.catalog.setActions(actions);
     await this.persist();

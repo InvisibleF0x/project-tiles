@@ -21,5 +21,11 @@
   "cfg.showPath": "Show the folder path on tiles. Each project can override this in its edit form.",
   "cfg.showLanguages": "Show the language bar on tiles. Projects that do not show it are not scanned. Each project can override this in its edit form.",
   "cfg.showGit": "Show git branch, last commit, ahead/behind and the fetch / pull / push buttons on tiles. Projects that do not show it never run git. Each project can override this in its edit form.",
+  "cfg.showOpened": "Show when each project was last opened. It is recorded when you open a project from the dashboard or open its folder in an editor with Project Tiles. Each project can override this in its edit form.",
+  "cfg.sortBy": "Order of the tiles inside each collection. Also changeable from the dashboard header.",
+  "cfg.sortBy.manual": "Your own order, set by dragging tiles.",
+  "cfg.sortBy.name": "Alphabetical by name.",
+  "cfg.sortBy.added": "Most recently added first.",
+  "cfg.sortBy.opened": "Most recently opened first.",
   "cfg.showDescription": "Show the description on tiles. Each project can override this in its edit form."
 }

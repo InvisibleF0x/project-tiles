@@ -25,6 +25,11 @@ class ProjectTilesConfigurable : BoundConfigurable("Project Tiles") {
             row { checkBox("Show the description").bindSelected(state::showDescription) }
             row { checkBox("Show languages (projects that do not show them are not scanned)").bindSelected(state::showLanguages) }
             row { checkBox("Show git status and fetch / pull / push buttons (projects that do not show them never run git)").bindSelected(state::showGit) }
+            row { checkBox("Show when each project was last opened").bindSelected(state::showOpened) }
+            row("Sort tiles by:") {
+                comboBox(SORT_ORDERS).bindItem({ ProjectTilesSettings.getInstance().sortBy }, { state.sortBy = it ?: "manual" })
+                    .comment("manual = your drag & drop order; also changeable from the dashboard header")
+            }
             row { comment("Each project can override these in its edit form on the dashboard.") }
         }
         group("Git") {

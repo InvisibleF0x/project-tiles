@@ -30,6 +30,10 @@ data class Project(
     val show: TileVisibility? = null,
     /** Buttons only this tile has; collection and global ones are added in front of them. */
     val actions: List<TileAction>? = null,
+    /** When the project was put on the dashboard (epoch ms); null for projects added before 1.5. */
+    val addedAt: Long? = null,
+    /** When the project was last opened in any editor that has the plugin (epoch ms). */
+    val openedAt: Long? = null,
 )
 
 /** A button on a tile that runs [command] in the project's folder, in a new terminal. */
@@ -48,8 +52,9 @@ data class TileVisibility(
     val description: Boolean? = null,
     val languages: Boolean? = null,
     val git: Boolean? = null,
+    val opened: Boolean? = null,
 ) {
-    fun isEmpty() = path == null && description == null && languages == null && git == null
+    fun isEmpty() = path == null && description == null && languages == null && git == null && opened == null
 }
 
 /** Whether an element is shown on a project's tile: its own override, else the global setting. */

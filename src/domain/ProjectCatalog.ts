@@ -22,6 +22,8 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** Stored logo file names are `<id>.<ext>` or `<id>.auto.<ext>`; nothing with separators. */
 const SAFE_FILE = /^[A-Za-z0-9_-]{1,64}(\.auto)?\.[a-z0-9]{1,8}$/i;
 const LOGO_KINDS = new Set(['none', 'auto', 'emoji', 'image']);
+/** Opening a project again within this time does not rewrite the data file. */
+const OPENED_RESOLUTION_MS = 60_000;
 
 export interface ProjectInput {
   name: string;
@@ -33,6 +35,8 @@ export interface ProjectInput {
   collectionId?: string | undefined;
   show?: TileVisibility | undefined;
   actions?: TileAction[] | undefined;
+  addedAt?: number | undefined;
+  openedAt?: number | undefined;
 }
 
 export interface CollectionPatch {
@@ -63,7 +67,11 @@ export interface BulkPatch {
 export class ProjectCatalog {
   private data: CatalogData;
 
-  constructor(data: CatalogData | undefined, private readonly newId: IdGenerator) {
+  constructor(
+    data: CatalogData | undefined,
+    private readonly newId: IdGenerator,
+    private readonly now: () => number = Date.now,
+  ) {
     this.data = ProjectCatalog.normalize(data ?? emptyCatalog());
   }
 
@@ -108,6 +116,8 @@ export class ProjectCatalog {
           collectionId: typeof p.collectionId === 'string' && collectionIds.has(p.collectionId) ? p.collectionId : undefined,
           show: p.show && typeof p.show === 'object' ? p.show : undefined,
           actions: p.actions,
+          addedAt: p.addedAt,
+          openedAt: p.openedAt,
         }),
       );
     }
@@ -167,7 +177,7 @@ export class ProjectCatalog {
     if (this.getProject(id)) {
       throw new Error(`Project ${id} already exists`);
     }
-    const project = ProjectCatalog.cleanProject({ ...input, id });
+    const project = ProjectCatalog.cleanProject({ ...input, id, addedAt: input.addedAt ?? this.now() });
     this.data.projects.push(project);
     return project;
   }
@@ -216,6 +226,17 @@ export class ProjectCatalog {
       input.actions = [...own, ...patch.addActions.filter((a) => !own.some((o) => o.id === a.id))];
     }
     return input;
+  }
+
+  /** Records that the project was just opened; false when it is unknown or was opened less than a minute ago. */
+  markOpened(id: string): boolean {
+    const project = this.getProject(id);
+    const now = this.now();
+    if (!project || (project.openedAt !== undefined && Math.abs(now - project.openedAt) < OPENED_RESOLUTION_MS)) {
+      return false;
+    }
+    this.updateProject(id, { openedAt: now });
+    return true;
   }
 
   removeProject(id: string): boolean {
@@ -377,7 +398,20 @@ export class ProjectCatalog {
     if (actions) {
       project.actions = actions;
     }
+    const addedAt = ProjectCatalog.cleanTime(raw.addedAt);
+    if (addedAt !== undefined) {
+      project.addedAt = addedAt;
+    }
+    const openedAt = ProjectCatalog.cleanTime(raw.openedAt);
+    if (openedAt !== undefined) {
+      project.openedAt = openedAt;
+    }
     return project;
+  }
+
+  /** A whole, positive epoch-millisecond time, else undefined. */
+  private static cleanTime(raw: unknown): number | undefined {
+    return typeof raw === 'number' && Number.isSafeInteger(raw) && raw > 0 ? raw : undefined;
   }
 
   /** Keeps only boolean overrides of known elements; `undefined` when nothing is overridden. */

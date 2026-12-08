@@ -27,6 +27,45 @@ export interface Project {
   show?: TileVisibility;
   /** Buttons only this tile has; collection and global ones are added in front of them. */
   actions?: TileAction[];
+  /** When the project was put on the dashboard (epoch ms); absent for projects added before 1.5. */
+  addedAt?: number;
+  /** When the project was last opened in any editor that has the plugin (epoch ms). */
+  openedAt?: number;
+}
+
+/** How tiles are ordered inside each collection; `manual` is the drag & drop order. */
+export type SortOrder = 'manual' | 'name' | 'added' | 'opened';
+
+export const SORT_ORDERS: readonly SortOrder[] = ['manual', 'name', 'added', 'opened'];
+
+/**
+ * Projects in display order. Newest first for `added` and `opened`; projects without a date keep their
+ * manual order after the dated ones (for `added` the manual order is newest-last, so it is reversed).
+ */
+export function sortProjects<P extends Pick<Project, 'name' | 'addedAt' | 'openedAt'>>(projects: readonly P[], order: SortOrder): P[] {
+  const indexed = projects.map((project, index) => ({ project, index }));
+  const byDate = (key: 'addedAt' | 'openedAt', undatedNewestLast: boolean) => (a: { project: P; index: number }, b: { project: P; index: number }) => {
+    const x = a.project[key] ?? 0;
+    const y = b.project[key] ?? 0;
+    if (x !== y) {
+      return y - x;
+    }
+    return undatedNewestLast ? b.index - a.index : a.index - b.index;
+  };
+  switch (order) {
+    case 'name':
+      indexed.sort((a, b) => a.project.name.localeCompare(b.project.name, undefined, { numeric: true, sensitivity: 'base' }) || a.index - b.index);
+      break;
+    case 'added':
+      indexed.sort(byDate('addedAt', true));
+      break;
+    case 'opened':
+      indexed.sort(byDate('openedAt', false));
+      break;
+    default:
+      break;
+  }
+  return indexed.map((x) => x.project);
 }
 
 /** A button on a tile that runs `command` in the project's folder, in a new terminal. */
@@ -49,9 +88,9 @@ export function effectiveActions(
   return [...(global ?? []), ...(collection?.actions ?? []), ...(project.actions ?? [])];
 }
 
-export type TileElement = 'path' | 'description' | 'languages' | 'git';
+export type TileElement = 'path' | 'description' | 'languages' | 'git' | 'opened';
 
-export const TILE_ELEMENTS: readonly TileElement[] = ['path', 'description', 'languages', 'git'];
+export const TILE_ELEMENTS: readonly TileElement[] = ['path', 'description', 'languages', 'git', 'opened'];
 
 export type TileVisibility = Partial<Record<TileElement, boolean>>;
 

@@ -11,6 +11,7 @@ A lightweight tile dashboard for your projects, in its own editor tab, in the Ho
   <li>Your own buttons on tiles: one click runs a command in the project's folder</li>
   <li>Add many projects at once: from the recent-projects list, several folders, all subfolders of a folder, or by drag &amp; drop</li>
   <li>Select several tiles to move, remove or edit them together</li>
+  <li>Sort by your own order, name, recently added or recently opened; tiles show when a project was last opened</li>
   <li>Projects on a disconnected drive are greyed out; deleted folders are flagged</li>
   <li>Languages like on GitHub (weighted by bytes), with a manual override</li>
   <li>One project list shared with the Project Tiles extension for VS Code and its forks</li>
@@ -20,6 +21,8 @@ A lightweight tile dashboard for your projects, in its own editor tab, in the Ho
 If it saves you time, you can <a href="https://github.com/sponsors/InvisibleF0x">support it through GitHub Sponsors</a>.</p>
 ]]></description>
     <change-notes><![CDATA[
+<p>1.5.0: sort tiles by your own order, name, recently added or recently opened; tiles show when the project was
+last opened (can be hidden globally or per tile); fixed the search field losing focus after every typed character.</p>
 <p>1.4.0: tile buttons that run your own commands in a terminal (for every tile, a collection or one project);
 add several folders at once, all subfolders of a folder, or by dragging folders onto the dashboard; bulk edit
 of selected tiles (collection, colour, logo, visibility, buttons).</p>
@@ -45,6 +48,7 @@ smaller buttons; "Add current folder" no longer shows on the welcome screen.</p>
                     factoryClass="dominikmech.projecttiles.ui.ProjectTilesToolWindowFactory"/>
         <welcomeTabFactory implementation="dominikmech.projecttiles.ui.ProjectTilesWelcomeTabFactory" order="first"/>
         <postStartupActivity implementation="dominikmech.projecttiles.ui.HomeWindowDashboard"/>
+        <postStartupActivity implementation="dominikmech.projecttiles.services.OpenedTracker"/>
         <notificationGroup id="Project Tiles" displayType="BALLOON"/>
         <applicationConfigurable parentId="tools" id="dominikmech.projecttiles.settings" displayName="Project Tiles"
                                  instance="dominikmech.projecttiles.settings.ProjectTilesConfigurable"/>

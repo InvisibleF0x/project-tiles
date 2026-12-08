@@ -16,7 +16,12 @@ data class ProjectInput(
     val collectionId: String? = null,
     val show: TileVisibility? = null,
     val actions: List<TileAction>? = null,
+    val addedAt: Long? = null,
+    val openedAt: Long? = null,
 )
+
+/** Opening a project again within this time does not rewrite the data file. */
+private const val OPENED_RESOLUTION_MS = 60_000L
 
 /** One change applied to many projects at once; a false `set…` flag or a null/empty field leaves that field alone. */
 data class BulkPatch(
@@ -28,14 +33,18 @@ data class BulkPatch(
     val color: String? = null,
     /** "auto" or "none". */
     val logo: String? = null,
-    /** Per element ("path", "description", "languages", "git"): a value overrides, null goes back to the global setting. */
+    /** Per element ("path", "description", "languages", "git", "opened"): a value overrides, null goes back to the global setting. */
     val show: Map<String, Boolean?> = emptyMap(),
     /** Appended to each project's own buttons. */
     val addActions: List<TileAction> = emptyList(),
 )
 
 /** In-memory catalog with all ordering and grouping rules; callers persist [snapshot] after mutations. */
-class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
+class ProjectCatalog(
+    data: CatalogData?,
+    private val newId: () -> String,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private var collectionList: MutableList<Collection>
     private var projectList: MutableList<Project>
     private var actionList: List<TileAction>?
@@ -73,16 +82,17 @@ class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
     /** Adds a project under a caller-chosen id (used when a logo was imported before the project was saved). */
     fun addProjectWithId(id: String, input: ProjectInput): Project {
         require(getProject(id) == null) { "Project $id already exists" }
-        val project = cleanProject(id, input)
+        val project = cleanProject(id, input.copy(addedAt = input.addedAt ?: now()))
         projectList.add(project)
         return project
     }
 
-    /** Replaces every field of the project (a null field is cleared). */
+    /** Replaces every field of the project (a null field is cleared), except the added / opened dates, which a null keeps. */
     fun updateProject(id: String, input: ProjectInput): Project? {
         val index = projectList.indexOfFirst { it.id == id }
         if (index < 0) return null
-        val updated = cleanProject(id, input)
+        val current = projectList[index]
+        val updated = cleanProject(id, input.copy(addedAt = input.addedAt ?: current.addedAt, openedAt = input.openedAt ?: current.openedAt))
         projectList[index] = updated
         return updated
     }
@@ -104,6 +114,7 @@ class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
                     "description" -> show.copy(description = value)
                     "languages" -> show.copy(languages = value)
                     "git" -> show.copy(git = value)
+                    "opened" -> show.copy(opened = value)
                     else -> show
                 }
             }
@@ -114,6 +125,18 @@ class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
             input = input.copy(actions = own + patch.addActions.filter { a -> own.none { it.id == a.id } })
         }
         return input
+    }
+
+    /** Records that the project was just opened; false when it is unknown or was opened less than a minute ago. */
+    fun markOpened(id: String): Boolean {
+        val index = projectList.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        val project = projectList[index]
+        val time = now()
+        val last = project.openedAt
+        if (last != null && kotlin.math.abs(time - last) < OPENED_RESOLUTION_MS) return false
+        projectList[index] = project.copy(openedAt = time)
+        return true
     }
 
     fun removeProject(id: String): Boolean = projectList.removeIf { it.id == id }
@@ -201,6 +224,8 @@ class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
                         collectionId = p.collectionId?.takeIf { it in collectionIds },
                         show = p.show,
                         actions = p.actions,
+                        addedAt = p.addedAt,
+                        openedAt = p.openedAt,
                     ),
                 )
             }
@@ -235,6 +260,8 @@ class ProjectCatalog(data: CatalogData?, private val newId: () -> String) {
                 collectionId = raw.collectionId?.ifEmpty { null },
                 show = raw.show?.takeUnless { it.isEmpty() },
                 actions = cleanActions(raw.actions),
+                addedAt = raw.addedAt?.takeIf { it > 0 },
+                openedAt = raw.openedAt?.takeIf { it > 0 },
             )
         }
 

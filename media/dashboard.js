@@ -43,6 +43,7 @@
     grip: '<svg class="i s" viewBox="0 0 16 16"><path d="M5 4h.01M5 8h.01M5 12h.01M11 4h.01M11 8h.01M11 12h.01" stroke-width="2.4"/></svg>',
     fetch: '<svg class="i s" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3"/></svg>',
     recent: '<svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>',
+    recentS: '<svg class="i s" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>',
     warning: '<svg class="i s" viewBox="0 0 16 16"><path d="M8 2 1.5 13.5h13zM8 6.5v3.5M8 12h.01"/></svg>',
     offline: '<svg class="i s" viewBox="0 0 16 16"><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 9 6 3h4l1.5 6M2 2l12 12"/></svg>',
     play: '<svg class="i s" viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></svg>',
@@ -75,7 +76,45 @@
   const escapeHtml = (/** @type {string} */ s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const post = (/** @type {import('../src/webview/protocol').WebviewToHost} */ m) => vscode.postMessage(m);
   const S = () => /** @type {NonNullable<typeof state>} */ (state).strings;
-  const TILE_ELEMENTS = /** @type {const} */ ({ path: 'showPath', description: 'showDescription', languages: 'showLanguages', git: 'showGit' });
+  const TILE_ELEMENTS = /** @type {const} */ ({ path: 'showPath', description: 'showDescription', languages: 'showLanguages', git: 'showGit', opened: 'showOpened' });
+  const SORT_ORDERS = /** @type {const} */ ({ manual: 'sortManual', name: 'sortName', added: 'sortAdded', opened: 'sortOpened' });
+  const sortOrder = () => (state && state.settings.sortBy) || 'manual';
+
+  /**
+   * Mirrors sortProjects() in src/domain/model.ts: newest first for added/opened; projects without a date
+   * follow in their manual order (reversed for 'added', since that order is newest-last).
+   * @template {{name: string, addedAt?: number, openedAt?: number}} P
+   * @param {P[]} projects
+   * @param {string} order
+   * @returns {P[]}
+   */
+  function sortProjects(projects, order) {
+    const indexed = projects.map((project, index) => ({ project, index }));
+    /** @param {'addedAt' | 'openedAt'} key @param {boolean} undatedNewestLast */
+    const byDate = (key, undatedNewestLast) => (/** @type {{project: P, index: number}} */ a, /** @type {{project: P, index: number}} */ b) =>
+      ((b.project[key] || 0) - (a.project[key] || 0)) || (undatedNewestLast ? b.index - a.index : a.index - b.index);
+    if (order === 'name') indexed.sort((a, b) => a.project.name.localeCompare(b.project.name, undefined, { numeric: true, sensitivity: 'base' }) || a.index - b.index);
+    else if (order === 'added') indexed.sort(byDate('addedAt', true));
+    else if (order === 'opened') indexed.sort(byDate('openedAt', false));
+    return indexed.map((x) => x.project);
+  }
+
+  /** "Opened 3 days ago" in the dashboard's language. */
+  function openedText(/** @type {number} */ at) {
+    const s = S();
+    const seconds = Math.round((at - Date.now()) / 1000);
+    if (seconds > -60) return s.openedNow;
+    /** @type {[Intl.RelativeTimeFormatUnit, number][]} */
+    const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+    const [unit, size] = units.find(([, n]) => Math.abs(seconds) >= n) || units[units.length - 1];
+    let text;
+    try {
+      text = new Intl.RelativeTimeFormat(s.locale || 'en', { numeric: 'auto' }).format(Math.round(seconds / size), unit);
+    } catch {
+      text = new Date(at).toLocaleDateString();
+    }
+    return s.openedAgo.replace('{time}', text);
+  }
   /** Mirrors isShown() in src/domain/model.ts: the project's own override, else the global setting. */
   const shown = (p, element) => {
     const own = p.show && p.show[element];
@@ -96,7 +135,18 @@
     document.body.classList.toggle('selecting', selected.size > 0);
     document.body.style.setProperty('--cols', String(state.settings.columns || 3));
     const scrollY = window.scrollY;
+    // The whole page is rebuilt, so keep typing in the search box going (focus and caret) across the rebuild.
+    const active = document.activeElement;
+    const searchFocused = active instanceof HTMLInputElement && active.type === 'search';
+    const caret = searchFocused ? { start: active.selectionStart, end: active.selectionEnd, dir: active.selectionDirection } : null;
     app.replaceChildren(renderHeader(), ...renderCollections());
+    if (caret) {
+      const input = /** @type {HTMLInputElement | null} */ (app.querySelector('.search input'));
+      if (input) {
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(caret.start, caret.end, caret.dir || undefined);
+      }
+    }
     window.scrollTo(0, scrollY);
   }
 
@@ -107,6 +157,11 @@
       h('h1', {}, [s.title]),
       h('div', { class: 'search', html: ICONS.search }, [
         h('input', { type: 'search', placeholder: s.search, value: filter, oninput: (e) => { filter = e.target.value; vscode.setState({ filter }); render(); } }),
+      ]),
+      h('label', { class: 'sort', title: sortOrder() === 'manual' ? s.dragHint : s.sortedDragHint }, [
+        h('span', {}, [s.sortBy]),
+        h('select', { onchange: (e) => post({ type: 'setSort', sortBy: e.target.value }) },
+          Object.entries(SORT_ORDERS).map(([value, key]) => h('option', { value, selected: value === sortOrder() }, [s[key]]))),
       ]),
       h('div', { class: 'spacer' }),
       canAddCurrent ? h('button', { html: ICONS.plus + s.addCurrent, onclick: () => post({ type: 'addCurrent' }) }) : null,
@@ -210,7 +265,7 @@
   function renderCollection(c, projects, index) {
     const s = S();
     const id = c ? c.id : '';
-    const visible = projects.filter(matches);
+    const visible = sortProjects(projects.filter(matches), sortOrder());
     const section = h('section', {
       class: 'collection' + (c && c.collapsed ? ' collapsed' : ''),
       'data-collection': id,
@@ -236,17 +291,29 @@
       ]) : null,
     ]);
     const grid = h('div', { class: 'grid',
-      ondragover: (e) => { if (drag && drag.kind === 'project') { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; grid.classList.add('drag-over'); } },
+      ondragover: (e) => {
+        if (!drag || drag.kind !== 'project' || !canDropInto(drag.id, c)) return;
+        e.preventDefault(); e.dataTransfer.dropEffect = 'move'; grid.classList.add('drag-over');
+      },
       ondragleave: (e) => { if (!grid.contains(e.relatedTarget)) grid.classList.remove('drag-over'); },
       ondrop: (e) => {
         grid.classList.remove('drag-over');
-        if (!drag || drag.kind !== 'project') return;
+        if (!drag || drag.kind !== 'project' || !canDropInto(drag.id, c)) return;
         e.preventDefault();
-        post({ type: 'moveProject', id: drag.id, collectionId: c ? c.id : undefined, index: dropIndex(grid, e.clientX, e.clientY, drag.id) });
+        // A sorted grid has no position to drop at, so the tile goes to the end of the manual order.
+        const index = sortOrder() === 'manual' ? dropIndex(grid, e.clientX, e.clientY, drag.id) : 1_000_000;
+        post({ type: 'moveProject', id: drag.id, collectionId: c ? c.id : undefined, index });
       },
     }, visible.length ? visible.map(renderTile) : [h('div', { class: 'placeholder' }, [filter.trim() ? s.noMatches : s.empty])]);
     section.append(header, grid);
     return section;
+  }
+
+  /** While tiles are sorted, dragging can only move a tile to another collection. */
+  function canDropInto(/** @type {string} */ projectId, /** @type {import('../src/domain/model').Collection | undefined} */ c) {
+    if (sortOrder() === 'manual') return true;
+    const project = /** @type {NonNullable<typeof state>} */ (state).projects.find((p) => p.id === projectId);
+    return !project || (project.collectionId || '') !== (c ? c.id : '');
   }
 
   /** Index among the grid's tiles where a dragged tile should land, based on pointer position. */
@@ -298,6 +365,9 @@
         ]),
       ]),
       p.description && shown(p, 'description') ? h('div', { class: 'desc' }, [p.description]) : null,
+      p.openedAt && shown(p, 'opened')
+        ? h('div', { class: 'opened', html: ICONS.recentS + `<span>${escapeHtml(openedText(p.openedAt))}</span>`, title: new Date(p.openedAt).toLocaleString(s.locale) })
+        : null,
       h('div', { class: 'meta' }),
       actions.length ? h('div', { class: 'tile-buttons' }, actions.map((a) => h('button', {
         class: 'tile-btn',

@@ -106,6 +106,8 @@ svg.spin, .refresh-btn.busy svg { animation: spin 0.9s linear infinite; }
 .header .search input { padding-left: 32px; height: 34px; border-radius: 8px; }
 .header .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
 .header .spacer { flex: 1; }
+.header .sort { display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.header .sort select { width: auto; height: 34px; border-radius: 8px; }
 
 .collection { margin-top: 26px; }
 .collection-header {
@@ -247,6 +249,7 @@ svg.spin, .refresh-btn.busy svg { animation: spin 0.9s linear infinite; }
   overflow: hidden;
 }
 body.compact .tile .desc { -webkit-line-clamp: 1; }
+.tile .opened { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.82em; }
 
 .tile .meta { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
 .langbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--vscode-input-background); gap: 2px; }

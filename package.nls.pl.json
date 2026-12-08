@@ -21,5 +21,11 @@
   "cfg.showPath": "Pokazuj ścieżkę folderu na kafelkach. Każdy projekt może to zmienić w swoim formularzu edycji.",
   "cfg.showLanguages": "Pokazuj pasek języków na kafelkach. Projekty, które go nie pokazują, nie są skanowane. Każdy projekt może to zmienić w swoim formularzu edycji.",
   "cfg.showGit": "Pokazuj na kafelkach branch, ostatni commit, ahead/behind i przyciski fetch / pull / push. Projekty, które tego nie pokazują, nie uruchamiają gita. Każdy projekt może to zmienić w swoim formularzu edycji.",
+  "cfg.showOpened": "Pokazuj, kiedy projekt był ostatnio otwarty. Zapisuje się to przy otwarciu projektu z pulpitu albo otwarciu jego folderu w edytorze z Project Tiles. Każdy projekt może to zmienić w swoim formularzu edycji.",
+  "cfg.sortBy": "Kolejność kafelków w każdej kolekcji. Można ją też zmienić w nagłówku pulpitu.",
+  "cfg.sortBy.manual": "Twoja kolejność, ustawiana przeciąganiem kafelków.",
+  "cfg.sortBy.name": "Alfabetycznie po nazwie.",
+  "cfg.sortBy.added": "Najpierw ostatnio dodane.",
+  "cfg.sortBy.opened": "Najpierw ostatnio otwarte.",
   "cfg.showDescription": "Pokazuj opis na kafelkach. Każdy projekt może to zmienić w swoim formularzu edycji."
 }

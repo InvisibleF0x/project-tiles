@@ -124,5 +124,15 @@
   "keep": "Bez zmian",
   "setColor": "Ustaw kolor",
   "followGlobal": "Ustawienie globalne",
-  "bulkButtonsHint": "Dopisane do własnych przycisków każdego zaznaczonego projektu."
+  "bulkButtonsHint": "Dopisane do własnych przycisków każdego zaznaczonego projektu.",
+  "locale": "pl",
+  "opened": "Ostatnio otwarte",
+  "openedAgo": "Otwarto {time}",
+  "openedNow": "Otwarto przed chwilą",
+  "sortBy": "Sortuj",
+  "sortManual": "Twoja kolejność",
+  "sortName": "Nazwa",
+  "sortAdded": "Ostatnio dodane",
+  "sortOpened": "Ostatnio otwarte",
+  "sortedDragHint": "Kafelki są posortowane, więc przeciąganie tylko przenosi je do innej kolekcji. Wybierz „Twoja kolejność”, żeby układać je ręcznie."
 }

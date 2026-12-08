@@ -172,6 +172,16 @@ class ProjectService(val scope: CoroutineScope) {
         changed
     }
 
+    /** Records that a project was opened (for "last opened"); a repeat within a minute writes nothing. */
+    fun markOpened(id: String) = mutate { catalog.markOpened(id) }
+
+    /** Same as [markOpened] for the project at [folder], if it is on the dashboard. */
+    fun markOpenedByPath(folder: String) {
+        syncFromDisk()
+        val project = synchronized(lock) { catalog.findProjectByPath(folder) } ?: return
+        markOpened(project.id)
+    }
+
     fun saveGlobalActions(actions: List<TileAction>) = mutate {
         catalog.setActions(actions)
         true

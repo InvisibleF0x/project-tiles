@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { isShown } from './domain/model';
+import { SORT_ORDERS, SortOrder, isShown } from './domain/model';
 import { stringsFor } from './i18n';
 import { CliGitInfoProvider } from './services/git/GitInfoProvider';
 import { ExtensionLanguageDetector } from './services/languages/LanguageDetector';
@@ -57,6 +57,8 @@ export function activate(context: vscode.ExtensionContext): void {
       showDescription: config().get<boolean>('showDescription', true),
       showLanguages: config().get<boolean>('showLanguages', true),
       showGit: config().get<boolean>('showGit', true),
+      showOpened: config().get<boolean>('showOpened', true),
+      sortBy: sortOrder(config().get<string>('sortBy', 'manual')),
     }),
     currentFolder,
   };
@@ -147,6 +149,14 @@ export function activate(context: vscode.ExtensionContext): void {
     { dispose: () => DashboardPanel.instance?.dispose() },
   );
 
+  // "Last opened" also counts folders opened without the dashboard. Deferred so start-up stays light;
+  // the data file is only read, and written only when this folder is on the dashboard.
+  const opened = currentFolder();
+  if (opened) {
+    const timer = setTimeout(() => void service.markOpenedByPath(opened).catch(() => undefined), 3000);
+    context.subscriptions.push({ dispose: () => clearTimeout(timer) });
+  }
+
   if (config().get<boolean>('showOnStartup', false) && !currentFolder() && vscode.window.visibleTextEditors.length === 0) {
     void open();
   }
@@ -168,6 +178,10 @@ async function recentFolders(): Promise<string[]> {
     .map((entry) => entry.folderUri ?? entry.workspace?.configPath)
     .filter((uri): uri is UriLike => uri !== undefined && uri.scheme === 'file')
     .map((uri) => (uri instanceof vscode.Uri ? uri : vscode.Uri.from(uri)).fsPath);
+}
+
+function sortOrder(value: string | undefined): SortOrder {
+  return SORT_ORDERS.find((o) => o === value) ?? 'manual';
 }
 
 function currentFolder(): string | undefined {

@@ -34,6 +34,7 @@ import dominikmech.projecttiles.services.DirectoryWatcher
 import dominikmech.projecttiles.services.ProjectService
 import dominikmech.projecttiles.services.RefreshOptions
 import dominikmech.projecttiles.settings.ProjectTilesSettings
+import dominikmech.projecttiles.settings.SORT_ORDERS
 import dominikmech.projecttiles.storage.asJsonObjectOrNull
 import dominikmech.projecttiles.storage.boolean
 import dominikmech.projecttiles.storage.compactGson
@@ -198,6 +199,8 @@ class DashboardView(private val ideProject: IdeProject?) : Disposable {
                         "showDescription" to settings.showDescription,
                         "showLanguages" to settings.showLanguages,
                         "showGit" to settings.showGit,
+                        "showOpened" to settings.showOpened,
+                        "sortBy" to settings.sortBy,
                     ),
                 ),
             )
@@ -292,7 +295,10 @@ class DashboardView(private val ideProject: IdeProject?) : Disposable {
                 pushState()
                 if (busyCount.get() > 0) post(mapOf("type" to "busy", "busy" to true))
             }
-            "open" -> service.getProject(id ?: return)?.let { openProject(it, m.boolean("newWindow") == true) }
+            "open" -> service.getProject(id ?: return)?.let {
+                service.markOpened(it.id)
+                openProject(it, m.boolean("newWindow") == true)
+            }
             "terminal" -> service.getProject(id ?: return)?.let { openTerminal(it) }
             "reveal" -> service.getProject(id ?: return)?.let { p ->
                 val path = Path.of(p.path)
@@ -340,6 +346,10 @@ class DashboardView(private val ideProject: IdeProject?) : Disposable {
             "removeCollection" -> service.removeCollection(id ?: return)
             "moveCollection" -> service.moveCollection(id ?: return, m.get("index")?.asInt ?: 0)
             "toggleCollection" -> service.toggleCollection(id ?: return, m.boolean("collapsed") == true)
+            "setSort" -> m.string("sortBy")?.takeIf { it in SORT_ORDERS }?.let {
+                ProjectTilesSettings.getInstance().state.sortBy = it
+                refreshAllViews()
+            }
             "pickLogo" -> {
                 val descriptor = FileChooserDescriptorFactory.singleFile()
                     .withExtensionFilter("Images", "png", "jpg", "jpeg", "svg", "webp", "gif", "ico")

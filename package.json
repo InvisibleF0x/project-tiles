@@ -2,7 +2,7 @@
   "name": "project-tiles",
   "displayName": "Project Tiles",
   "description": "%ext.description%",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publisher": "dominikmech",
   "author": "Dominik Mech",
   "license": "MIT",
@@ -180,6 +180,28 @@
           "type": "boolean",
           "default": true,
           "description": "%cfg.showGit%"
+        },
+        "projectTiles.showOpened": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.showOpened%"
+        },
+        "projectTiles.sortBy": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "name",
+            "added",
+            "opened"
+          ],
+          "enumDescriptions": [
+            "%cfg.sortBy.manual%",
+            "%cfg.sortBy.name%",
+            "%cfg.sortBy.added%",
+            "%cfg.sortBy.opened%"
+          ],
+          "default": "manual",
+          "description": "%cfg.sortBy%"
         },
         "projectTiles.fetchRemote": {
           "type": "boolean",

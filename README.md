@@ -26,8 +26,10 @@ all sharing one project list.
 - **Bulk edit**: tick tiles (Shift+click for a range) to move, remove, or change their colour, logo,
   visibility and buttons together
 - Projects on a **disconnected drive** are greyed out with their last known details; **deleted folders** are flagged
-- Show or hide the path, description, languages and git status globally, and override that per tile;
-  hidden parts are not computed at all
+- **Sort** each collection by your own drag & drop order, by name, by recently added or by **recently opened**;
+  tiles show when the project was last opened (also when you opened its folder without the dashboard)
+- Show or hide the path, description, languages, git status and last-opened time globally, and override that
+  per tile; hidden parts are not computed at all
 - **Languages** like on GitHub (weighted by bytes), with a manual override per project
   (e.g. `C#, ShaderLab` for a Unity project instead of whatever its YAML suggests)
 - **Add current folder** in one click, with a form pre-filled from the open folder
@@ -70,6 +72,8 @@ Tip: bind `projectTiles.open` to a key, e.g. `Ctrl+Alt+P`.
 | `projectTiles.showDescription` | `true` | Show the description on tiles |
 | `projectTiles.showLanguages` | `true` | Show the language bar; when off, projects are not scanned |
 | `projectTiles.showGit` | `true` | Show git status and the fetch / pull / push buttons; when off, git is never run |
+| `projectTiles.showOpened` | `true` | Show when each project was last opened |
+| `projectTiles.sortBy` | `manual` | Tile order in each collection: `manual` (drag & drop), `name`, `added` or `opened`; also set from the dashboard header |
 | `projectTiles.fetchRemote` | `true` | Run `git fetch` before computing ahead/behind; off = compare with the last local fetch only |
 | `projectTiles.metadataCacheMinutes` | `10` | How long git info is reused before re-checking |
 | `projectTiles.languageCacheHours` | `12` | How long a language scan is reused before re-scanning |
@@ -78,7 +82,7 @@ Tip: bind `projectTiles.open` to a key, e.g. `Ctrl+Alt+P`.
 
 In JetBrains IDEs the same options are under *Settings | Tools | Project Tiles*, plus *Open the dashboard in the
 Home window*: on by default, it shows the dashboard in the Home window of 2026.3 IDEs instead of the start page and
-agent prompt. Each project can override the four `show…` settings in its edit form (*Show on the tile*: Default /
+agent prompt. Each project can override the five `show…` settings in its edit form (*Show on the tile*: Default /
 Show / Hide).
 
 ## Data and privacy
@@ -95,12 +99,17 @@ No telemetry, no accounts. The only network traffic is git in your own repositor
 dashboard opens and on manual refresh (turn it off with `projectTiles.fetchRemote`), and the fetch / pull / push
 you start yourself. Those run like your own git, with your credentials and hooks.
 
+For sorting, `projects.json` also keeps when each project was added and last opened. That happens only
+on your computer, like the rest of the file.
+
 Tile buttons are stored in `projects.json` along with the projects and run only when you click them, in a
 terminal you can see. Treat that file like a script: do not copy one from someone you do not trust.
 
 ## How it stays light
 
-- Activation only registers commands; nothing is scanned until the dashboard is opened.
+- Activation only registers commands; nothing is scanned until the dashboard is opened. A few seconds after
+  start-up the extension reads `projects.json` once to note that the open folder was opened, and writes it
+  only if that folder is on the dashboard.
 - Git info comes from a few short `git` calls per repository, only when a `.git` entry exists.
 - Language detection is a bounded breadth-first walk (depth and file-count limits, ignore list).
 - Results are cached on disk, so tiles render instantly from the last known state while fresh data streams in.

@@ -16,6 +16,8 @@ class ProjectTilesState : BaseState() {
     var showDescription by property(true)
     var showLanguages by property(true)
     var showGit by property(true)
+    var showOpened by property(true)
+    var sortBy by string("manual")
     var fetchRemote by property(true)
     var metadataCacheMinutes by property(10)
     var languageCacheHours by property(12)
@@ -34,6 +36,8 @@ class ProjectTilesSettings : SimplePersistentStateComponent<ProjectTilesState>(P
     val showDescription get() = state.showDescription
     val showLanguages get() = state.showLanguages
     val showGit get() = state.showGit
+    val showOpened get() = state.showOpened
+    val sortBy: String get() = state.sortBy?.takeIf { it in SORT_ORDERS } ?: "manual"
     val fetchRemote get() = state.fetchRemote
     val gitTtlMs get() = state.metadataCacheMinutes.coerceAtLeast(0) * 60_000L
     val languagesTtlMs get() = state.languageCacheHours.coerceAtLeast(0) * 3_600_000L
@@ -44,6 +48,9 @@ class ProjectTilesSettings : SimplePersistentStateComponent<ProjectTilesState>(P
         fun getInstance(): ProjectTilesSettings = service()
     }
 }
+
+/** Tile orders inside a collection; "manual" is the drag & drop order. Same values as the VS Code setting. */
+val SORT_ORDERS = listOf("manual", "name", "added", "opened")
 
 val DEFAULT_IGNORE_DIRS = listOf(
     ".git", ".svn", ".hg", "node_modules", "bower_components", "vendor", "Library", "Temp", "Logs", "UserSettings",

@@ -50,6 +50,8 @@ fun parseCatalog(text: String): CatalogData {
             collectionId = o.string("collectionId"),
             show = o.get("show")?.asJsonObjectOrNull()?.let { parseVisibility(it) },
             actions = parseActions(o.get("actions")),
+            addedAt = o.time("addedAt"),
+            openedAt = o.time("openedAt"),
         )
     }
     return CatalogData(1, collections, projects, parseActions(root.get("actions")))
@@ -92,6 +94,7 @@ fun parseVisibility(o: JsonObject) = TileVisibility(
     description = o.boolean("description"),
     languages = o.boolean("languages"),
     git = o.boolean("git"),
+    opened = o.boolean("opened"),
 )
 
 internal fun JsonElement.asJsonObjectOrNull(): JsonObject? = if (isJsonObject) asJsonObject else null
@@ -106,5 +109,12 @@ internal fun JsonObject.boolean(key: String): Boolean? =
 
 internal fun JsonObject.long(key: String): Long? =
     get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
+/** A whole, positive epoch-millisecond time that fits a JS number, else null (same rule as the VS Code edition). */
+internal fun JsonObject.time(key: String): Long? {
+    val value = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asBigDecimal ?: return null
+    if (value.signum() <= 0 || value.stripTrailingZeros().scale() > 0) return null
+    return value.toBigInteger().takeIf { it.bitLength() <= 53 }?.toLong()
+}
 
 internal fun JsonObject.array(key: String): JsonArray = get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: JsonArray()

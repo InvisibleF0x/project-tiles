@@ -1,4 +1,4 @@
-import { Collection, Logo, Project, ProjectMetadata, TileAction, TileVisibility } from '../domain/model';
+import { Collection, Logo, Project, ProjectMetadata, SortOrder, TileAction, TileVisibility } from '../domain/model';
 import { BulkPatch } from '../domain/ProjectCatalog';
 import { Strings } from '../i18n';
 import { RemoteOperation } from '../services/git/GitInfoProvider';
@@ -19,6 +19,8 @@ export interface DashboardSettings {
   showDescription: boolean;
   showLanguages: boolean;
   showGit: boolean;
+  showOpened: boolean;
+  sortBy: SortOrder;
 }
 
 export interface DashboardState {
@@ -75,6 +77,7 @@ export type WebviewToHost =
   | { type: 'removeCollection'; id: string }
   | { type: 'moveCollection'; id: string; index: number }
   | { type: 'toggleCollection'; id: string; collapsed: boolean }
+  | { type: 'setSort'; sortBy: SortOrder }
   | { type: 'pickLogo'; id: string | undefined }
   | { type: 'pickFolder' }
   | { type: 'refresh'; id?: string }
